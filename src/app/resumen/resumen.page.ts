@@ -1,7 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonFooter } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonFooter, IonIcon } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { arrowBack } from 'ionicons/icons';
 import { SesionService } from '../services/sesion.service';
 import { quitarFoco } from '../utils/foco';
 
@@ -9,7 +11,7 @@ import { quitarFoco } from '../utils/foco';
   selector: 'app-resumen',
   templateUrl: 'resumen.page.html',
   styleUrl: 'resumen.page.scss',
-  imports: [DatePipe, DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonFooter],
+  imports: [DatePipe, DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonFooter, IonIcon],
 })
 export class ResumenPage {
   private readonly router = inject(Router);
@@ -27,6 +29,7 @@ export class ResumenPage {
   readonly sinTiros = computed(() => this.sesion.resumenJugadores().filter((r) => r.intentos === 0));
 
   constructor() {
+    addIcons({ arrowBack });
     if (!this.config()) this.router.navigateByUrl('/configurar');
   }
 

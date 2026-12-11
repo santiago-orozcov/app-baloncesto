@@ -1,11 +1,16 @@
 <ion-header>
   <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button class="boton-atras" aria-label="Volver a configurar la sesión" (click)="volverAConfigurar()">
+        <ion-icon slot="icon-only" name="arrow-back"></ion-icon>
+      </ion-button>
+    </ion-buttons>
     <ion-title>
       Captura de tiro
       <span class="subtitulo-header">{{ subtitulo() }}</span>
     </ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="finalizar()">Finalizar</ion-button>
+      <ion-button class="boton-header" (click)="finalizar()">Finalizar</ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -22,8 +27,11 @@
             @if (sesion.jugadorSiguiente(); as sig) { Siguiente: {{ sig.codigo }} · {{ sig.nombre }} }
           </small>
         </div>
-        <ion-button size="small" fill="outline" (click)="sesion.siguienteJugador()">Siguiente</ion-button>
+        @if (variosJugadores()) {
+          <ion-button size="small" fill="outline" (click)="sesion.siguienteJugador()">Siguiente</ion-button>
+        }
       </div>
+      @if (variosJugadores()) {
       <div class="fila-turnos">
         @for (j of jugadoresConEstado(); track j.jugador.id) {
           <button
@@ -37,6 +45,7 @@
           </button>
         }
       </div>
+      }
     </section>
 
     <!-- Cámara con los puntos del cuerpo -->
@@ -102,7 +111,11 @@
     @if (sesion.jugadorCompleto()) {
       <div class="aviso completo">
         <strong>{{ jugador()?.codigo }} completó sus {{ c.numSeries }} series</strong>
-        <ion-button class="boton-principal" size="small" (click)="sesion.siguienteJugador()">Siguiente jugador</ion-button>
+        @if (variosJugadores()) {
+          <ion-button class="boton-principal" size="small" (click)="sesion.siguienteJugador()">Siguiente jugador</ion-button>
+        } @else {
+          <ion-button class="boton-principal" size="small" (click)="finalizar()">Ver resumen</ion-button>
+        }
       </div>
     } @else if (serieTerminada(); as s) {
       <div class="aviso">

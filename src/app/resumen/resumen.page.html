@@ -1,7 +1,9 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-button (click)="volverACaptura()">Volver</ion-button>
+      <ion-button class="boton-atras" aria-label="Volver a la captura" (click)="volverACaptura()">
+        <ion-icon slot="icon-only" name="arrow-back"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <ion-title>
       Resumen de la sesión

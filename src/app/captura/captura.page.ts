@@ -1,7 +1,19 @@
 import { Component, ElementRef, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonSpinner } from '@ionic/angular';
+import {
+  AlertController,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonContent,
+  IonButton,
+  IonButtons,
+  IonIcon,
+  IonSpinner,
+} from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { arrowBack } from 'ionicons/icons';
 import { DrawingUtils, PoseLandmarker } from '@mediapipe/tasks-vision';
 import type { Posicion } from '../models/sesion.models';
 import { PoseService } from '../services/pose.service';
@@ -17,7 +29,7 @@ const VENTANA_DETECCION_MS = 1500;
   selector: 'app-captura',
   templateUrl: 'captura.page.html',
   styleUrl: 'captura.page.scss',
-  imports: [DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonSpinner],
+  imports: [DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonIcon, IonSpinner],
 })
 export class CapturaPage implements OnDestroy {
   @ViewChild('video') private videoRef!: ElementRef<HTMLVideoElement>;
@@ -25,6 +37,7 @@ export class CapturaPage implements OnDestroy {
 
   private readonly pose = inject(PoseService);
   private readonly router = inject(Router);
+  private readonly alertas = inject(AlertController);
   readonly sesion = inject(SesionService);
 
   readonly posiciones = POSICIONES;
@@ -36,6 +49,9 @@ export class CapturaPage implements OnDestroy {
   readonly config = this.sesion.config;
   readonly jugador = this.sesion.jugadorActual;
   readonly resumen = this.sesion.resumenJugadorActual;
+
+  /** Con un solo jugador no se muestran la fila de turnos ni el botón Siguiente. */
+  readonly variosJugadores = computed(() => (this.config()?.jugadores.length ?? 0) > 1);
 
   readonly subtitulo = computed(() => {
     const c = this.config();
@@ -83,6 +99,7 @@ export class CapturaPage implements OnDestroy {
   private inicioFps = 0;
 
   constructor() {
+    addIcons({ arrowBack });
     // Si se entra directo a /captura sin configurar la sesión, se vuelve a la configuración.
     if (!this.config()) this.router.navigateByUrl('/configurar');
   }
@@ -135,6 +152,27 @@ export class CapturaPage implements OnDestroy {
 
   cambiarPosicion(p: Posicion): void {
     this.sesion.posicion.set(p);
+  }
+
+  /** Vuelve a la configuración; si hay tiros registrados, pide confirmación. */
+  async volverAConfigurar(): Promise<void> {
+    const total = this.sesion.intentos().length;
+    if (total > 0) {
+      const alerta = await this.alertas.create({
+        header: 'Volver a configurar',
+        message: `Hay ${total} tiro(s) registrado(s) en esta sesión. Si configuras una nueva, se perderán.`,
+        buttons: [
+          { text: 'Cancelar', role: 'cancel' },
+          { text: 'Volver', role: 'confirm' },
+        ],
+      });
+      await alerta.present();
+      const { role } = await alerta.onDidDismiss();
+      if (role !== 'confirm') return;
+    }
+    this.detenerCamara();
+    quitarFoco();
+    this.router.navigateByUrl('/configurar');
   }
 
   finalizar(): void {

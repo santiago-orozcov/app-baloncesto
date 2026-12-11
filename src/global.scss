@@ -57,9 +57,44 @@
 
 .subtitulo-header {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 400;
   opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Encabezado: título alineado a la izquierda y botones compactos */
+ion-toolbar {
+  --min-height: 60px;
+
+  ion-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    padding-inline: 8px;
+    text-align: left;
+  }
+
+  ion-button.boton-header {
+    --padding-start: 12px;
+    --padding-end: 12px;
+    --border-radius: 999px;
+    --background: rgba(255, 255, 255, 0.12);
+    --color: #ffffff;
+    height: 32px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  ion-button.boton-atras {
+    --padding-start: 6px;
+    --padding-end: 6px;
+    --color: #ffffff;
+  }
 }
 
 .nota-datos {

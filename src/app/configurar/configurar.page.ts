@@ -29,6 +29,19 @@ export class ConfigurarPage {
   /** Ids de los jugadores presentes (por defecto, todos los del grupo). */
   readonly presentes = signal<Set<string>>(new Set(GRUPOS[0].jugadores.map((j) => j.id)));
 
+  constructor() {
+    // Si se vuelve desde la captura, se recupera la configuración anterior.
+    const previa = this.sesion.config();
+    if (previa) {
+      this.grupo.set(previa.grupo);
+      this.ejercicio.set(previa.ejercicio);
+      this.modalidad.set(previa.modalidad);
+      this.numSeries.set(previa.numSeries);
+      this.tirosPorSerie.set(previa.tirosPorSerie);
+      this.presentes.set(new Set(previa.jugadores.map((j) => j.id)));
+    }
+  }
+
   readonly cantidadPresentes = computed(() => this.presentes().size);
   readonly puedeIniciar = computed(() => this.cantidadPresentes() > 0);
 
