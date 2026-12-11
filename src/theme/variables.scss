@@ -1,2 +1,67 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Paleta A · UPSE (coherente con los mockups de la propuesta)
+// Azul marino #0C1437 · Amarillo #F2E600 · Fondo #F4F6FB · Verde #16A34A · Rojo #DC2626
+
+:root {
+  --ion-font-family: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --ion-background-color: #f4f6fb;
+  --ion-background-color-rgb: 244, 246, 251;
+  --ion-text-color: #0c1437;
+  --ion-text-color-rgb: 12, 20, 55;
+  --ion-toolbar-background: #0c1437;
+  --ion-toolbar-color: #ffffff;
+
+  --ion-color-primary: #0c1437;
+  --ion-color-primary-rgb: 12, 20, 55;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0b1230;
+  --ion-color-primary-tint: #242b4b;
+
+  --ion-color-secondary: #f2e600;
+  --ion-color-secondary-rgb: 242, 230, 0;
+  --ion-color-secondary-contrast: #0c1437;
+  --ion-color-secondary-contrast-rgb: 12, 20, 55;
+  --ion-color-secondary-shade: #d5ca00;
+  --ion-color-secondary-tint: #f3e91a;
+
+  --ion-color-success: #16a34a;
+  --ion-color-success-rgb: 22, 163, 74;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #138f41;
+  --ion-color-success-tint: #2dac5c;
+
+  --ion-color-danger: #dc2626;
+  --ion-color-danger-rgb: 220, 38, 38;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #c22121;
+  --ion-color-danger-tint: #e03c3c;
+
+  --ion-color-medium: #5a6380;
+  --ion-color-medium-rgb: 90, 99, 128;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #4f5771;
+  --ion-color-medium-tint: #6b738d;
+
+  --ion-color-light: #ffffff;
+  --ion-color-light-rgb: 255, 255, 255;
+  --ion-color-light-contrast: #0c1437;
+  --ion-color-light-contrast-rgb: 12, 20, 55;
+  --ion-color-light-shade: #d9deea;
+  --ion-color-light-tint: #ffffff;
+
+  // Tokens propios de la app
+  --app-navy: #0c1437;
+  --app-navy-2: #1b2450;
+  --app-yellow: #f2e600;
+  --app-bg: #f4f6fb;
+  --app-card: #ffffff;
+  --app-border: #d9deea;
+  --app-muted: #5a6380;
+  --app-success: #16a34a;
+  --app-danger: #dc2626;
+  --app-radius: 14px;
+}

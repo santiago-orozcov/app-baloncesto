@@ -1,0 +1,102 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>
+      Nueva sesión de tiro
+      <span class="subtitulo-header">Entrenador · Configura el ejercicio</span>
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <!-- 1. Grupo -->
+  <section class="tarjeta">
+    <p class="etiqueta">1 · Grupo</p>
+    <div class="chips">
+      @for (g of grupos; track g.id) {
+        <button type="button" class="chip" [class.activo]="g.id === grupo().id" (click)="elegirGrupo(g)">
+          <strong>{{ g.nombre }}</strong>
+          <small>{{ g.edades }}</small>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- 2. Ejercicio (define la distancia) -->
+  <section class="tarjeta">
+    <p class="etiqueta">2 · Ejercicio</p>
+    @for (e of ejercicios; track e.id) {
+      <button type="button" class="opcion" [class.activo]="e.id === ejercicio().id" (click)="ejercicio.set(e)">
+        <span class="distancia">{{ distancia(e.distanciaM) }}</span>
+        <span class="texto">
+          <strong>{{ e.nombre }}</strong>
+          <small>{{ e.descripcion }}</small>
+        </span>
+        <span class="radio" aria-hidden="true"></span>
+      </button>
+    }
+  </section>
+
+  <!-- 3. Modalidad -->
+  <section class="tarjeta">
+    <p class="etiqueta">3 · Modalidad</p>
+    <div class="segmento">
+      <button type="button" [class.activo]="modalidad() === 'series'" (click)="modalidad.set('series')">Por series</button>
+      <button type="button" [class.activo]="modalidad() === 'libre'" (click)="modalidad.set('libre')">Libre</button>
+    </div>
+
+    @if (modalidad() === 'series') {
+      <div class="fila-opciones">
+        <span>Series</span>
+        <div class="pastillas">
+          @for (n of opcionesSeries; track n) {
+            <button type="button" [class.activo]="n === numSeries()" (click)="numSeries.set(n)">{{ n }}</button>
+          }
+        </div>
+      </div>
+      <div class="fila-opciones">
+        <span>Tiros por serie</span>
+        <div class="pastillas">
+          @for (n of opcionesTiros; track n) {
+            <button type="button" [class.activo]="n === tirosPorSerie()" (click)="tirosPorSerie.set(n)">{{ n }}</button>
+          }
+        </div>
+      </div>
+      <p class="ayuda">Cada jugador lanza {{ numSeries() }} × {{ tirosPorSerie() }} = {{ numSeries() * tirosPorSerie() }} tiros.</p>
+    } @else {
+      <p class="ayuda">Se cuentan los tiros sin límite hasta que el entrenador pase al siguiente jugador.</p>
+    }
+  </section>
+
+  <!-- 4. Jugadores presentes (orden de la fila de turnos) -->
+  <section class="tarjeta">
+    <div class="cabecera-jugadores">
+      <p class="etiqueta">4 · Jugadores presentes</p>
+      <span class="contador">{{ cantidadPresentes() }} / {{ grupo().jugadores.length }}</span>
+    </div>
+    <div class="acciones-jugadores">
+      <button type="button" (click)="marcarTodos(true)">Todos</button>
+      <button type="button" (click)="marcarTodos(false)">Ninguno</button>
+    </div>
+    <ul class="lista-jugadores">
+      @for (j of grupo().jugadores; track j.id) {
+        <li>
+          <button type="button" (click)="alternarJugador(j.id)">
+            <span class="avatar">{{ j.codigo }}</span>
+            <span class="nombre">{{ j.nombre }}</span>
+            <span class="check" [class.marcado]="presentes().has(j.id)" aria-hidden="true"></span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <p class="nota-datos">Datos de ejemplo · no corresponden a jugadores reales</p>
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <div class="pie">
+    <ion-button class="boton-principal" expand="block" [disabled]="!puedeIniciar()" (click)="iniciar()">
+      Iniciar captura
+    </ion-button>
+  </div>
+</ion-footer>

@@ -1,105 +1,160 @@
 <ion-header>
-  <ion-toolbar color="primary">
-    <ion-title>Captura de tiro</ion-title>
+  <ion-toolbar>
+    <ion-title>
+      Captura de tiro
+      <span class="subtitulo-header">{{ subtitulo() }}</span>
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="finalizar()">Finalizar</ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
-  <!-- Visor de cámara con los puntos del cuerpo dibujados encima -->
-  <div class="visor" [class.oculto]="estado() !== 'activo'">
-    <video #video playsinline muted></video>
-    <canvas #lienzo></canvas>
-    <div class="chip-deteccion" [class.ok]="detectado()">
-      {{ detectado() ? 'Jugador detectado' : 'Sin detección' }} · {{ fps() }} fps
-    </div>
-  </div>
-
-  @switch (estado()) {
-    @case ('inactivo') {
-      <p class="ayuda">
-        Coloca el teléfono en la posición elegida, de modo que el jugador se vea de cuerpo entero, y pulsa
-        <strong>Iniciar cámara</strong>.
-      </p>
-      <ion-button expand="block" (click)="iniciar()">Iniciar cámara</ion-button>
-    }
-    @case ('cargando') {
-      <div class="cargando">
-        <ion-spinner name="crescent"></ion-spinner>
-        <p>Cargando cámara y modelo de pose…</p>
+  @if (config(); as c) {
+    <!-- Jugador actual y fila de turnos -->
+    <section class="tarjeta jugador-actual">
+      <div class="fila">
+        <span class="avatar">{{ jugador()?.codigo }}</span>
+        <div class="datos">
+          <strong>{{ jugador()?.nombre }}</strong>
+          <small>
+            @if (sesion.jugadorSiguiente(); as sig) { Siguiente: {{ sig.codigo }} · {{ sig.nombre }} }
+          </small>
+        </div>
+        <ion-button size="small" fill="outline" (click)="sesion.siguienteJugador()">Siguiente</ion-button>
       </div>
-    }
-    @case ('error') {
-      <p class="error">{{ mensajeError() }}</p>
-      <ion-button expand="block" (click)="iniciar()">Reintentar</ion-button>
-    }
-    @case ('activo') {
-      <ion-button expand="block" fill="outline" (click)="detener()">Detener cámara</ion-button>
-    }
-  }
-
-  <h2 class="subtitulo">Posición del teléfono</h2>
-  <ion-segment [value]="posicion()" (ionChange)="cambiarPosicion($event.detail.value)">
-    @for (p of posiciones; track p) {
-      <ion-segment-button [value]="p">
-        <ion-label class="capital">{{ p }}</ion-label>
-      </ion-segment-button>
-    }
-  </ion-segment>
-
-  <div class="botones">
-    <ion-button color="success" size="large" [disabled]="estado() !== 'activo'" (click)="registrar(true)">
-      Acierto
-    </ion-button>
-    <ion-button color="danger" size="large" [disabled]="estado() !== 'activo'" (click)="registrar(false)">
-      Fallo
-    </ion-button>
-  </div>
-
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title class="capital">Posición {{ posicion() }}</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="metricas">
-        <div><span>{{ actual().intentos }}</span>Intentos</div>
-        <div><span>{{ actual().aciertos }}</span>Aciertos</div>
-        <div><span>{{ efectividad() | number: '1.0-1' }} %</span>Efectividad</div>
+      <div class="fila-turnos">
+        @for (j of jugadoresConEstado(); track j.jugador.id) {
+          <button
+            type="button"
+            class="turno"
+            [class.actual]="j.actual"
+            [class.completo]="j.completo"
+            (click)="sesion.elegirJugador(j.indice)"
+          >
+            {{ j.jugador.codigo }}
+          </button>
+        }
       </div>
-      <ion-button fill="clear" size="small" (click)="reiniciarPosicion()">Reiniciar esta posición</ion-button>
-    </ion-card-content>
-  </ion-card>
+    </section>
 
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Resumen por posición (Fase 2)</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <table class="resumen">
-        <thead>
-          <tr>
-            <th>Posición</th>
-            <th>Intentos</th>
-            <th>Aciertos</th>
-            <th>Efectividad</th>
-            <th>Detección válida</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of resumen(); track r.posicion) {
-            <tr>
-              <td class="capital">{{ r.posicion }}</td>
-              <td>{{ r.intentos }}</td>
-              <td>{{ r.aciertos }}</td>
-              <td>{{ r.efectividad | number: '1.0-1' }} %</td>
-              <td>{{ r.deteccion | number: '1.0-1' }} %</td>
-            </tr>
+    <!-- Cámara con los puntos del cuerpo -->
+    <section class="visor" [class.inactivo]="estado() !== 'activo'">
+      <video #video playsinline muted></video>
+      <canvas #lienzo></canvas>
+      @if (estado() === 'activo') {
+        <span class="chip-deteccion" [class.ok]="detectado()">
+          {{ detectado() ? 'Jugador detectado' : 'Sin detección' }} · {{ fps() }} fps
+        </span>
+        <button type="button" class="detener" (click)="detenerCamara()">Detener</button>
+      } @else {
+        <div class="placeholder">
+          @switch (estado()) {
+            @case ('cargando') {
+              <ion-spinner name="crescent"></ion-spinner>
+              <p>Cargando cámara y modelo de pose…</p>
+            }
+            @case ('error') {
+              <p class="error">{{ mensajeError() }}</p>
+              <ion-button class="boton-principal" (click)="iniciarCamara()">Reintentar</ion-button>
+            }
+            @default {
+              <p>Coloca el teléfono de modo que el jugador se vea de cuerpo entero.</p>
+              <ion-button class="boton-principal" (click)="iniciarCamara()">Iniciar cámara</ion-button>
+            }
           }
-        </tbody>
-      </table>
-      <p class="nota">
-        Detección válida: porcentaje de intentos en los que el modelo detectó hombros, codos, muñecas y caderas del
-        jugador en el momento del tiro.
-      </p>
-    </ion-card-content>
-  </ion-card>
+        </div>
+      }
+    </section>
+
+    <!-- Posición del teléfono (Fase 2) -->
+    <div class="segmento">
+      @for (p of posiciones; track p) {
+        <button type="button" [class.activo]="p === sesion.posicion()" (click)="cambiarPosicion(p)">
+          {{ p }}
+        </button>
+      }
+    </div>
+
+    <!-- Métricas del jugador actual -->
+    @if (resumen(); as r) {
+      <div class="metricas">
+        <div class="metrica">
+          <span class="etiqueta">Intentos</span>
+          <strong>{{ c.modalidad === 'series' ? sesion.tirosEnSerie() + '/' + c.tirosPorSerie : r.intentos }}</strong>
+          @if (c.modalidad === 'series') { <small>Total {{ r.intentos }}</small> }
+        </div>
+        <div class="metrica">
+          <span class="etiqueta">Aciertos</span>
+          <strong>{{ r.aciertos }}</strong>
+          <small>&nbsp;</small>
+        </div>
+        <div class="metrica destacada">
+          <span class="etiqueta">Efectividad</span>
+          <strong>{{ r.efectividad | number: '1.0-0' }} %</strong>
+          <small>del jugador</small>
+        </div>
+      </div>
+    }
+
+    <!-- Aviso de serie terminada o jugador completo -->
+    @if (sesion.jugadorCompleto()) {
+      <div class="aviso completo">
+        <strong>{{ jugador()?.codigo }} completó sus {{ c.numSeries }} series</strong>
+        <ion-button class="boton-principal" size="small" (click)="sesion.siguienteJugador()">Siguiente jugador</ion-button>
+      </div>
+    } @else if (serieTerminada(); as s) {
+      <div class="aviso">
+        Serie {{ s.serie }} terminada: <strong>{{ s.aciertos }}/{{ s.intentos }}</strong> ({{ s.efectividad | number: '1.0-0' }} %)
+      </div>
+    }
+
+    <!-- Registro del intento -->
+    <div class="botones">
+      <button type="button" class="acierto" [disabled]="sesion.jugadorCompleto()" (click)="registrar(true)">
+        Acierto
+      </button>
+      <button type="button" class="fallo" [disabled]="sesion.jugadorCompleto()" (click)="registrar(false)">
+        Fallo
+      </button>
+    </div>
+    <button type="button" class="deshacer" [disabled]="!resumen()?.intentos" (click)="sesion.deshacerUltimo()">
+      Deshacer último intento
+    </button>
+
+    <!-- Rendimiento por serie -->
+    @if (c.modalidad === 'series') {
+      <section class="tarjeta">
+        <p class="etiqueta">Aciertos por serie · {{ jugador()?.codigo }}</p>
+        <div class="grafico-series">
+          @for (b of barrasSeries(); track b.serie) {
+            <div class="columna">
+              <span class="valor">{{ b.intentos ? b.aciertos + '/' + b.intentos : '–' }}</span>
+              <div class="barra-fondo">
+                <div class="barra" [class.en-curso]="b.serie === sesion.serieActual() && !sesion.jugadorCompleto()" [style.height.%]="b.altura"></div>
+              </div>
+              <span class="nombre-serie">S{{ b.serie }}</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Fase 2: detección válida por posición del teléfono -->
+    <section class="tarjeta">
+      <p class="etiqueta">Detección válida por posición · toda la sesión</p>
+      @for (p of sesion.resumenPosiciones(); track p.posicion) {
+        <div class="fila-deteccion" [class.actual]="p.posicion === sesion.posicion()">
+          <span class="nombre">{{ p.posicion }}</span>
+          <div class="pista"><div class="relleno" [style.width.%]="p.deteccion"></div></div>
+          <span class="valor">{{ p.intentos ? (p.deteccion | number: '1.0-0') + ' %' : '–' }}</span>
+          <small>{{ p.detectados }}/{{ p.intentos }}</small>
+        </div>
+      }
+      <p class="ayuda">Porcentaje de intentos en los que se detectaron hombros, codos, muñecas y caderas al registrar el tiro.</p>
+    </section>
+
+    <p class="nota-datos">Datos de ejemplo · no corresponden a jugadores reales</p>
+  }
 </ion-content>

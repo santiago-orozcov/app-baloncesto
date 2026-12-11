@@ -2,8 +2,16 @@ import type { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    path: 'configurar',
+    loadComponent: () => import('./configurar/configurar.page').then((m) => m.ConfigurarPage),
+  },
+  {
     path: 'captura',
     loadComponent: () => import('./captura/captura.page').then((m) => m.CapturaPage),
+  },
+  {
+    path: 'resumen',
+    loadComponent: () => import('./resumen/resumen.page').then((m) => m.ResumenPage),
   },
   {
     path: 'home',
@@ -11,7 +19,11 @@ export const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: 'captura',
+    redirectTo: 'configurar',
     pathMatch: 'full',
+  },
+  {
+    path: '**',
+    redirectTo: 'configurar',
   },
 ];

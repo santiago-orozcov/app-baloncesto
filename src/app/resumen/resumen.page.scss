@@ -1,0 +1,141 @@
+.totales {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.metrica {
+  background: #fff;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  padding: 10px 6px;
+  text-align: center;
+
+  strong {
+    display: block;
+    font-size: 1.45rem;
+    color: var(--app-navy);
+  }
+
+  &.destacada {
+    background: var(--app-navy);
+    border-color: var(--app-navy);
+
+    .etiqueta {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    strong {
+      color: var(--app-yellow);
+    }
+  }
+}
+
+.jugador {
+  padding: 10px 0;
+
+  & + .jugador {
+    border-top: 1px solid var(--app-bg);
+  }
+
+  .cabecera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--app-bg);
+    display: grid;
+    place-items: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .nombre {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .efectividad {
+    font-weight: 800;
+  }
+
+  .pista {
+    height: 8px;
+    background: var(--app-bg);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .relleno {
+    height: 100%;
+    background: var(--app-navy);
+    border-radius: 99px;
+  }
+
+  .detalle {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--app-muted);
+  }
+
+  .series {
+    display: flex;
+    gap: 4px;
+  }
+
+  .serie {
+    background: var(--app-bg);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--app-navy);
+  }
+}
+
+.vacio,
+.ayuda {
+  font-size: 0.85rem;
+  color: var(--app-muted);
+  margin: 6px 0 0;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--app-muted);
+    font-weight: 600;
+  }
+
+  th,
+  td {
+    padding: 8px 4px;
+    text-align: center;
+    border-bottom: 1px solid var(--app-bg);
+  }
+
+  .capital {
+    text-transform: capitalize;
+    text-align: left;
+  }
+}
+
+.pie {
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--app-bg);
+}

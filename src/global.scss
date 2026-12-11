@@ -34,4 +34,46 @@
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Modo oscuro desactivado: la app usa la paleta A (clara) */
+/* @import '@ionic/angular/css/palettes/dark.system.css'; */
+
+/* ---------- Estilos comunes de la app (paleta A) ---------- */
+.tarjeta {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.etiqueta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+  margin: 0 0 8px;
+}
+
+.subtitulo-header {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.nota-datos {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--app-muted);
+  margin: 8px 0 16px;
+}
+
+ion-button.boton-principal {
+  --background: var(--app-yellow);
+  --background-activated: #d5ca00;
+  --color: var(--app-navy);
+  --border-radius: 12px;
+  font-weight: 700;
+  height: 52px;
+}

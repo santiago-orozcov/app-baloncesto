@@ -1,93 +1,78 @@
 import { Component, ElementRef, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonButton,
-  IonSegment,
-  IonSegmentButton,
-  IonLabel,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardContent,
-  IonSpinner,
-} from '@ionic/angular';
+import { Router } from '@angular/router';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonSpinner } from '@ionic/angular';
 import { DrawingUtils, PoseLandmarker } from '@mediapipe/tasks-vision';
+import type { Posicion } from '../models/sesion.models';
 import { PoseService } from '../services/pose.service';
+import { POSICIONES, SesionService, porcentaje } from '../services/sesion.service';
+import { quitarFoco } from '../utils/foco';
 
-type Posicion = 'frontal' | 'lateral' | 'diagonal';
-type Estado = 'inactivo' | 'cargando' | 'activo' | 'error';
-
-interface Conteo {
-  intentos: number;
-  aciertos: number;
-  /** Intentos en los que la pose del jugador se detectó correctamente. */
-  detectados: number;
-}
+type EstadoCamara = 'inactivo' | 'cargando' | 'activo' | 'error';
 
 /** Un intento cuenta como "detectado" si hubo detección válida en este margen de tiempo. */
 const VENTANA_DETECCION_MS = 1500;
-const POSICIONES: Posicion[] = ['frontal', 'lateral', 'diagonal'];
-const vacio = (): Conteo => ({ intentos: 0, aciertos: 0, detectados: 0 });
 
 @Component({
   selector: 'app-captura',
   templateUrl: 'captura.page.html',
   styleUrl: 'captura.page.scss',
-  imports: [
-    DecimalPipe,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonContent,
-    IonButton,
-    IonSegment,
-    IonSegmentButton,
-    IonLabel,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
-    IonSpinner,
-  ],
+  imports: [DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonSpinner],
 })
 export class CapturaPage implements OnDestroy {
-  @ViewChild('video', { static: true }) private videoRef!: ElementRef<HTMLVideoElement>;
-  @ViewChild('lienzo', { static: true }) private lienzoRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('video') private videoRef!: ElementRef<HTMLVideoElement>;
+  @ViewChild('lienzo') private lienzoRef!: ElementRef<HTMLCanvasElement>;
 
   private readonly pose = inject(PoseService);
+  private readonly router = inject(Router);
+  readonly sesion = inject(SesionService);
 
   readonly posiciones = POSICIONES;
-  readonly estado = signal<Estado>('inactivo');
+  readonly estado = signal<EstadoCamara>('inactivo');
   readonly mensajeError = signal('');
   readonly detectado = signal(false);
   readonly fps = signal(0);
-  readonly posicion = signal<Posicion>('frontal');
-  readonly conteos = signal<Record<Posicion, Conteo>>({
-    frontal: vacio(),
-    lateral: vacio(),
-    diagonal: vacio(),
+
+  readonly config = this.sesion.config;
+  readonly jugador = this.sesion.jugadorActual;
+  readonly resumen = this.sesion.resumenJugadorActual;
+
+  readonly subtitulo = computed(() => {
+    const c = this.config();
+    if (!c) return '';
+    const modo =
+      c.modalidad === 'series' ? `Serie ${this.sesion.serieActual()}/${c.numSeries}` : 'Modalidad libre';
+    return `${c.grupo.nombre} · ${c.ejercicio.nombre} (${formatoDistancia(c.ejercicio.distanciaM)}) · ${modo}`;
   });
 
-  /** Conteo de la posición seleccionada. */
-  readonly actual = computed(() => this.conteos()[this.posicion()]);
-  readonly efectividad = computed(() => porcentaje(this.actual().aciertos, this.actual().intentos));
+  /** Serie recién terminada por el jugador actual (para mostrar su resultado). */
+  readonly serieTerminada = computed(() => {
+    const c = this.config();
+    const r = this.resumen();
+    if (!c || !r || c.modalidad !== 'series' || r.intentos === 0) return null;
+    if (r.intentos % c.tirosPorSerie !== 0) return null;
+    return r.series[r.intentos / c.tirosPorSerie - 1] ?? null;
+  });
 
-  /** Resumen por posición del teléfono (Fase 2: análisis de la captura). */
-  readonly resumen = computed(() =>
-    POSICIONES.map((p) => {
-      const c = this.conteos()[p];
-      return {
-        posicion: p,
-        ...c,
-        efectividad: porcentaje(c.aciertos, c.intentos),
-        deteccion: porcentaje(c.detectados, c.intentos),
-      };
-    }),
-  );
+  /** Altura de cada barra de serie en el gráfico (0–100 %). */
+  readonly barrasSeries = computed(() => {
+    const c = this.config();
+    const r = this.resumen();
+    if (!c || !r) return [];
+    return r.series.map((s) => ({ ...s, altura: porcentaje(s.aciertos, c.tirosPorSerie) }));
+  });
+
+  readonly jugadoresConEstado = computed(() => {
+    const c = this.config();
+    if (!c) return [];
+    const total = this.sesion.totalTirosPorJugador();
+    return this.sesion.resumenJugadores().map((r, i) => ({
+      ...r,
+      indice: i,
+      actual: i === this.sesion.indiceJugador(),
+      completo: Number.isFinite(total) && r.intentos >= total,
+    }));
+  });
 
   private stream?: MediaStream;
   private dibujo?: DrawingUtils;
@@ -97,7 +82,13 @@ export class CapturaPage implements OnDestroy {
   private cuadros = 0;
   private inicioFps = 0;
 
-  async iniciar(): Promise<void> {
+  constructor() {
+    // Si se entra directo a /captura sin configurar la sesión, se vuelve a la configuración.
+    if (!this.config()) this.router.navigateByUrl('/configurar');
+  }
+
+  async iniciarCamara(): Promise<void> {
+    if (!this.videoRef || !this.lienzoRef) return;
     this.estado.set('cargando');
     this.mensajeError.set('');
     try {
@@ -120,13 +111,13 @@ export class CapturaPage implements OnDestroy {
       this.estado.set('activo');
       this.bucle();
     } catch (e) {
-      this.detener();
+      this.detenerCamara();
       this.estado.set('error');
       this.mensajeError.set(describirError(e));
     }
   }
 
-  detener(): void {
+  detenerCamara(): void {
     cancelAnimationFrame(this.animacion);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = undefined;
@@ -135,35 +126,30 @@ export class CapturaPage implements OnDestroy {
     if (this.estado() === 'activo') this.estado.set('inactivo');
   }
 
-  /** Registra un intento. El entrenador confirma si fue acierto o fallo. */
+  /** El entrenador confirma el resultado de cada intento. */
   registrar(acierto: boolean): void {
-    const detectado = performance.now() - this.ultimaDeteccionValida <= VENTANA_DETECCION_MS;
-    const p = this.posicion();
-    this.conteos.update((c) => ({
-      ...c,
-      [p]: {
-        intentos: c[p].intentos + 1,
-        aciertos: c[p].aciertos + (acierto ? 1 : 0),
-        detectados: c[p].detectados + (detectado ? 1 : 0),
-      },
-    }));
+    const detectado =
+      this.estado() === 'activo' && performance.now() - this.ultimaDeteccionValida <= VENTANA_DETECCION_MS;
+    this.sesion.registrar(acierto, detectado);
   }
 
-  cambiarPosicion(valor: unknown): void {
-    if (POSICIONES.includes(valor as Posicion)) this.posicion.set(valor as Posicion);
+  cambiarPosicion(p: Posicion): void {
+    this.sesion.posicion.set(p);
   }
 
-  reiniciarPosicion(): void {
-    const p = this.posicion();
-    this.conteos.update((c) => ({ ...c, [p]: vacio() }));
+  finalizar(): void {
+    this.detenerCamara();
+    quitarFoco();
+    this.router.navigateByUrl('/resumen');
   }
 
   ngOnDestroy(): void {
-    this.detener();
+    this.detenerCamara();
   }
 
   /** Procesa cada cuadro nuevo del video: estima la pose y la dibuja. */
   private bucle = (): void => {
+    if (!this.videoRef || !this.lienzoRef) return;
     const video = this.videoRef.nativeElement;
     if (video.readyState >= 2 && video.currentTime !== this.ultimoTiempoVideo) {
       this.ultimoTiempoVideo = video.currentTime;
@@ -178,10 +164,10 @@ export class CapturaPage implements OnDestroy {
       const valido = !!puntos && this.pose.esDeteccionValida(puntos);
       if (puntos && this.dibujo) {
         this.dibujo.drawConnectors(puntos, PoseLandmarker.POSE_CONNECTIONS, {
-          color: valido ? '#00E676' : '#FFC400',
+          color: valido ? '#F2E600' : '#F59E0B',
           lineWidth: 4,
         });
-        this.dibujo.drawLandmarks(puntos, { color: '#FFFFFF', fillColor: '#1565C0', radius: 4 });
+        this.dibujo.drawLandmarks(puntos, { color: '#FFFFFF', fillColor: '#0C1437', radius: 4 });
       }
       if (valido) this.ultimaDeteccionValida = ahora;
       this.detectado.set(valido);
@@ -197,8 +183,8 @@ export class CapturaPage implements OnDestroy {
   };
 }
 
-function porcentaje(parte: number, total: number): number {
-  return total > 0 ? (parte / total) * 100 : 0;
+function formatoDistancia(m: number): string {
+  return `${m.toLocaleString('es-EC', { maximumFractionDigits: 2 })} m`;
 }
 
 function describirError(e: unknown): string {

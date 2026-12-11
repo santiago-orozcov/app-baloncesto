@@ -1,0 +1,93 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="volverACaptura()">Volver</ion-button>
+    </ion-buttons>
+    <ion-title>
+      Resumen de la sesión
+      @if (config(); as c) {
+        <span class="subtitulo-header">{{ c.grupo.nombre }} · {{ c.ejercicio.nombre }} · {{ sesion.inicio() | date: 'dd/MM/yyyy HH:mm' }}</span>
+      }
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (config(); as c) {
+    <div class="totales">
+      <div class="metrica">
+        <span class="etiqueta">Jugadores</span>
+        <strong>{{ ranking().length }}/{{ c.jugadores.length }}</strong>
+      </div>
+      <div class="metrica">
+        <span class="etiqueta">Tiros</span>
+        <strong>{{ sesion.totales().aciertos }}/{{ sesion.totales().intentos }}</strong>
+      </div>
+      <div class="metrica destacada">
+        <span class="etiqueta">Efectividad</span>
+        <strong>{{ sesion.totales().efectividad | number: '1.0-0' }} %</strong>
+      </div>
+    </div>
+
+    <section class="tarjeta">
+      <p class="etiqueta">Rendimiento por jugador</p>
+      @for (r of ranking(); track r.jugador.id) {
+        <div class="jugador">
+          <div class="cabecera">
+            <span class="avatar">{{ r.jugador.codigo }}</span>
+            <span class="nombre">{{ r.jugador.nombre }}</span>
+            <span class="efectividad">{{ r.efectividad | number: '1.0-0' }} %</span>
+          </div>
+          <div class="pista"><div class="relleno" [style.width.%]="r.efectividad"></div></div>
+          <div class="detalle">
+            <span>{{ r.aciertos }}/{{ r.intentos }} aciertos</span>
+            @if (c.modalidad === 'series') {
+              <span class="series">
+                @for (s of r.series; track s.serie) {
+                  <span class="serie">S{{ s.serie }}: {{ s.intentos ? s.aciertos + '/' + s.intentos : '–' }}</span>
+                }
+              </span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="vacio">Todavía no hay tiros registrados en esta sesión.</p>
+      }
+      @if (sinTiros().length) {
+        <p class="ayuda">Sin tiros: {{ sinTiros().length }} jugador(es).</p>
+      }
+    </section>
+
+    <section class="tarjeta">
+      <p class="etiqueta">Fase 2 · Detección válida por posición del teléfono</p>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Posición</th>
+            <th>Intentos</th>
+            <th>Detectados</th>
+            <th>Detección válida</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of sesion.resumenPosiciones(); track p.posicion) {
+            <tr>
+              <td class="capital">{{ p.posicion }}</td>
+              <td>{{ p.intentos }}</td>
+              <td>{{ p.detectados }}</td>
+              <td><strong>{{ p.intentos ? (p.deteccion | number: '1.0-1') + ' %' : '–' }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <p class="nota-datos">Datos de ejemplo · no corresponden a jugadores reales</p>
+  }
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <div class="pie">
+    <ion-button class="boton-principal" expand="block" (click)="nuevaSesion()">Nueva sesión</ion-button>
+  </div>
+</ion-footer>
